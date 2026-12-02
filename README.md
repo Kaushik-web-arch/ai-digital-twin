@@ -1,103 +1,40 @@
-# AI Digital Twin — Kaushik Santhosh
+# AI Digital Twin
 
-A personal AI assistant that acts as a conversational representation of my professional profile. It uses my résumé/profile context together with Google's Gemini model to answer questions about my skills, education, projects, technical interests and experience.
+A conversational portfolio for Kaushik Santhosh. Visitors can ask about projects, skills and experience instead of searching through a résumé. Built as a collaborative academic mini-project using Python, Gradio and Gemini, with a separate local Ollama mode.
 
-## What this project demonstrates
-
-- LLM/API integration using Gemini
-- Context-grounded conversational AI
-- Prompt engineering for a consistent professional persona
-- Tool calling for optional contact-interest and unanswered-question notifications
-- Gradio-based interactive chatbot UI
-- Environment-variable based secret management
-- A reusable structure that can be adapted to another person's profile
-
-## Tech stack
-
-**Python · Gradio · Gemini API · OpenAI Python SDK · PyPDF · python-dotenv · Requests**
-
-## How it works
-
-```text
-User
-  ↓
-Gradio Chat Interface
-  ↓
-System Prompt + Professional Context
-  ↓
-Gemini LLM
-  ↓
-Digital Twin Response
-```
-
-The application reads `summary.txt` and `linkedin.pdf`, builds a system prompt from that professional context, and uses Gemini to answer questions about my profile. The model is instructed to stay grounded in the supplied information and avoid inventing achievements.
-
-## Example questions
-
-- Tell me about Kaushik.
-- What are his strongest technical skills?
-- What projects and experiences has he worked on?
-- What is he learning about AI?
-- Tell me about his education.
+**Try asking:** “What problem does the AI Research Agent solve?” Then ask a follow-up about the trade-offs in that project. The Project Explorer can prefill an example question.
 
 ## Run locally
 
-1. Clone the repository.
-2. Create and activate a Python 3.12 virtual environment.
-3. Install dependencies:
+Use Python 3.12. From the repository root:
 
 ```bash
-pip install -r requirements.txt
+python -m venv .venv
+# macOS/Linux: source .venv/bin/activate
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-4. Copy `.env.example` to `.env` and add your Gemini API key:
+Choose one provider and create a local `.env` before running `python app.py`. Open <http://127.0.0.1:7860>.
 
-```text
-GOOGLE_API_KEY=your_key_here
-```
+| Provider | Local setup |
+| --- | --- |
+| Gemini (default) | Set `GOOGLE_API_KEY`. The code defaults to `gemini-3.5-flash-lite`; set `GEMINI_MODEL` to override. On an initial HTTP 404 or 503 the code can retry with `gemini-flash-latest`. |
+| Ollama | Start Ollama, run `ollama pull qwen3:4b`, and set `TWIN_PROVIDER=ollama`. No Gemini key is needed. Set `OLLAMA_MODEL` to use another installed model. Notification tools are unavailable in this mode. |
 
-5. Start the application:
+Do not commit `.env`. Sharing is off by default; only set `GRADIO_SHARE=true` if you intentionally want a temporary public URL. With Gemini, profile context and chat messages are sent to the provider.
 
-```bash
-python app.py
-```
+## Where to look
 
-Open `http://127.0.0.1:7860`. The default model is `gemini-3.1-flash-lite`. Set `GEMINI_MODEL` in `.env` if your Gemini API key uses a different compatible model.
+- [app.py](app.py): Gradio interface, conversation history, provider routing and bounded Gemini function calling.
+- [context.py](context.py): reads [the summary](summary.txt) and [the LinkedIn PDF](linkedin.pdf) into a single system prompt.
+- [tools.py](tools.py): optional Pushover notifications for contact interest and unanswered questions; Gemini mode requires both `PUSHOVER_USER` and `PUSHOVER_TOKEN` to enable these tools.
+- [styles.py](styles.py): UI styling, prompts and Project Explorer sections.
 
-## Project files
+## How to verify
 
-- `app.py` — main Gradio chatbot application
-- `context.py` — builds the Digital Twin system prompt and loads profile context
-- `tools.py` — optional tool-calling functions
-- `styles.py` — UI styling and suggested questions
-- `summary.txt` — professional summary used by the AI
-- `linkedin.pdf` — professional profile context
-- `requirements.txt` — Python dependencies
+Start the UI, ask a question whose answer is in the profile, then ask about an achievement not in the source documents. Compare the replies against the files. Test notification delivery separately with permission and your own test contact details. A server launch alone does not verify model access, factual accuracy or delivery.
 
-## Security
+The app uses prompt context, not fine-tuning or retrieval-augmented generation. It does not index the profile in a vector database or keep conversation history across sessions. Models can still give unsupported answers.
 
-The real API key is not stored in this repository. Local credentials are kept in `.env`, which is ignored by Git.
-
-## About this project
-
-I built this project as a personal AI Digital Twin that can answer questions about my education, skills, projects and professional background. It also helped me explore practical LLM integration, prompt engineering, tool calling and conversational UI development.
-
-## Implementation scope
-
-[context.py](context.py) loads the PDF and summary directly into the system prompt. This is profile-grounded prompting: the current implementation has no embedding index, vector database, retrieval-ranking stage or fine-tuned model.
-
-[app.py](app.py) passes conversation history to Gemini and executes requested functions through [tools.py](tools.py). This demonstrates function calling, not persistent cross-session memory.
-
-### Optional notifications
-
-Set `PUSHOVER_USER` and `PUSHOVER_TOKEN` in your local `.env` to enable contact-interest and unanswered-question notifications. When credentials are absent, the chatbot runs without notification tools. The tools report whether Pushover accepted the request. Confirm receipt on the device to verify delivery. The app does not save contact or question records locally.
-
-### Manual verification
-
-1. Start the app and ask a question whose answer is present in the supplied profile.
-2. Ask about an achievement absent from that profile and check that the answer acknowledges the missing information.
-3. With your own test contact details and configured Pushover credentials, request follow-up and independently confirm the notification arrives.
-4. Record the commit, model, dependency versions and observed results without exposing credentials or personal contact details.
-
-These are checks to perform, not recorded passing results. The repository currently has no automated test suite. Model access, notification delivery and factual quality require separate verification; no measured hallucination reduction is claimed.
-
+See [LICENSE](LICENSE) for rights and reuse terms.
